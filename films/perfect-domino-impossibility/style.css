@@ -1,0 +1,3 @@
+html, body { margin: 0; height: 100%; background: #020204; overflow: hidden; }
+canvas { display: block; height: 100vh; width: calc(100vh * 9 / 16); max-width: 100vw; max-height: calc(100vw * 16 / 9); margin: 0 auto; background: #020204; }
+#play { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 28px; font: 600 16px/1 system-ui, sans-serif; letter-spacing: .12em; color: #eee; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; cursor: pointer; }

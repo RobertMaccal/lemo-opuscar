@@ -1,0 +1,17 @@
+{
+  "name": "perfect-domino-impossibility",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 45-second deterministic domino physics film rendered with HTML5 Canvas",
+  "scripts": {
+    "precompute": "node tools/precompute.mjs",
+    "audio": "node tools/audio.mjs",
+    "video": "node src/export.js video",
+    "mux": "node src/export.js mux",
+    "stills": "node src/export.js stills",
+    "build": "sh build.sh",
+    "check": "node tools/overlap.mjs"
+  },
+  "comment": "Needs Node 20+, ffmpeg/ffprobe and Playwright with Chromium (require('playwright'))."
+}
