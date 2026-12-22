@@ -29,7 +29,7 @@ def strings(t,ps,d,v,g=1.,at=.5):
 def organ(t,ps,d,g=1.,at=.25,soft=False):
     n(t,'organ_pedal',ps[0],d,.8,0,.55*g,attack=at,release=.8)
     for p in ps[1:]: n(t,'organ_soft' if soft else 'organ',p,d,.8,.0,.24*g,attack=at,release=.8)
-def pno(t,p,d,v,g=1.,pan=-.05): n(t,'piano',p,d,v,pan,g,release=.6)
+def pno(t,p,d,v,g=1.,pan=-.05): n(t,'upright',p,d,v,pan,g,release=.6)
 def swell(t0,t1,g=1.): n(max(0,t1-2.6),'sus_cymbal','cresc',2.7,.6,.2,.30*g)
 # ---- 1 the gift: one enormous chord, then the theme alone
 g=q('gift'); boom(.0,1.0,True); organ(0,['D2','D3','A3','D4','F4'],g-.1,1.0,.03); brass(0,['D2','D3','A3','F4'],g*.75,.8,.8); strings(0,['D2','A2','D4','F4','A4'],g-.1,.7,.8,.08); sub(0,'D1',g-.3,.12)
