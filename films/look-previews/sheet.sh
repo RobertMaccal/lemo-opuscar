@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; .venv/bin/python finish.py && cd previews && ls && ffmpeg -v error -y $(for f in *.jpg; do echo -i $f; done) -filter_complex "$(for i in 0 1 2 3 4 5; do printf "[$i]scale=420:-1[s$i];"; done)[s0][s1][s2][s3][s4][s5]hstack=6" ../out/raw.jpg
