@@ -86,7 +86,7 @@ def street(t,u,d,last=False):
 ST=dict(son=('short',),)
 def cinema(t,u,d):
     cam,x,al,D=view('cinema',mv=(-.10+.10*u,.05,.15+.38*u)); fk=.90+.10*osc(t,3.1)*osc(t,1.3,1)
-    q=[cam.pt(v)[:2] for v in ((-2.7,12.2,4.9),(2.7,12.2,4.9),(2.7,12.2,1.0),(-2.7,12.2,1.0))]; Q=np.zeros((390,540,3),np.float32)+np.float32([.98,.90,.74]); yy,xx=np.mgrid[0:390,0:540].astype(np.float32); an=(np.arctan2(xx-270,195-yy)%(2*math.pi)); Q*=np.where(an<(u*1.9%1)*2*math.pi,.62,1)[...,None]
+    q=[cam.pt(v)[:2] for v in ((-2.7,12.2,4.9),(2.7,12.2,4.9),(2.7,12.2,1.0),(-2.7,12.2,1.0))]; Q=np.zeros((390,540,3),np.float32)+np.float32([.90,.82,.67]); yy,xx=np.mgrid[0:390,0:540].astype(np.float32); an=(np.arctan2(xx-270,195-yy)%(2*math.pi)); Q*=np.where(an<(u*1.9%1)*2*math.pi,.90,1)[...,None]
     cv2.circle(Q,(270,195),150,(.25,.2,.2),5,cv2.LINE_AA); cv2.circle(Q,(270,195),128,(.25,.2,.2),3,cv2.LINE_AA); cv2.line(Q,(0,195),(540,195),(.3,.25,.25),2); cv2.line(Q,(270,0),(270,390),(.3,.25,.25),2); im=Image.fromarray((Q*255).astype(np.uint8)); f=ImageFont.truetype(F1,190); ImageDraw.Draw(im).text((270,195),str(3-min(2,int(u*1.9))),font=f,fill=(40,30,34),anchor='mm'); Q=np.asarray(im,np.float32)/255
     M=cv2.getPerspectiveTransform(np.float32([[0,0],[540,0],[540,390],[0,390]]),np.float32(q)); s=cv2.warpPerspective(Q,M,(W,H)); m=cv2.warpPerspective(np.ones((390,540),np.float32),M,(W,H))[...,None]*(1-al[...,None]); x=x*(1-m)+s*m*fk*1.03
     for i,(n,X,dz) in enumerate((('f3',-.84,.02),('son',-.29,.0),('f2',.29,-.05),('f1',.84,.03))):
