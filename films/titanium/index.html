@@ -1,1 +1,4 @@
-<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style><canvas id="c" width="1080" height="1920"></canvas><script type="module" src="./src/main.js"></script>
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style><canvas id="c" width="1080" height="1920"></canvas><script type="module">
+// ?thumb=1 draws the thumbnail (1080x1920 or 1920x1080), otherwise the film
+if(new URLSearchParams(location.search).get('thumb')){if(innerWidth>innerHeight)window.GRID=[480,270];await import('./src/thumb.js');}else await import('./src/main.js');
+</script>

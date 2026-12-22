@@ -235,7 +235,7 @@ vec3 bg(vec3 rd,vec2 uv){
  float v=.35+.35*uv.y;vec2 q=uv-vec2(0.,.40);float c=1e3;for(int i=0;i<6;i++){float a=float(i)*1.047;c=min(c,length((q-.12*vec2(cos(a),sin(a)*.5))*vec2(1.,1.8))-.05);}c=min(c,length(q*vec2(1.,1.8))-.05);
  if(c<0.)return vec3(.99,m_mask,0);if(length(q*vec2(1.,1.8))<.235)return vec3(.35,m_metal,0);v+=.35*smoothstep(.35,0.,c);return vec3(v,m_or,1);
 #else
- if(U[2].w>.5){float a=atan(uv.y+.02,uv.x);float s=step(.0,sin(a*22.+floor(T*12.)*1.7));return vec3(.30+.22*s+.3*length(uv),m_sky,1);}
+ if(U[2].w>.5){float a=atan(uv.y+.02-U[2].z,uv.x-U[2].y);float s=step(.0,sin(a*22.+floor(T*12.)*1.7));return vec3(.30+.22*s+.3*length(uv),m_sky,1);}
  vec3 r=rd;r.z=-r.z;float e=rd.y;float l=.80-.9*e;float a=atan(rd.x,-rd.z);float m=-.05+.35*abs(tri(a*.8+.1));if(e<m)l=.45-.1*step(fract(a*.8+.1),.5);if(e<-.22)return vec3(.6+e*.6,m_snow,1);return vec3(clamp(l,0.,.98),m_sky,1);
 #endif
 }

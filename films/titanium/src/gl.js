@@ -1,5 +1,5 @@
 // 3D -> pixel art. Pass 1: ray-marched G-buffer (or X-ray density integral). Pass 2: palette, dither, ink.
-export const W=270,H=480;
+export const W=globalThis.GRID?.[0]||270,H=globalThis.GRID?.[1]||480;
 export const M={};
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
 // name, number of levels, colour stops dark -> light (hue shifts toward indigo in shade)
@@ -96,7 +96,7 @@ void main(){
  o0=vec4(clamp(lv,0.,.999),mat,fl,id);o1=vec4(vn,t);
 }`;
 const POST=`#version 300 es
-precision highp float;uniform sampler2D A,B,P;uniform float dith,inv;uniform vec2 R;out vec4 o;
+precision highp float;uniform sampler2D A,B,P;uniform float dith,inv,cut;uniform vec2 R;out vec4 o;
 const float m_s=${M.snow}.;
 float bay(ivec2 p){int x=p.x&3,y=p.y&3;int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[y*4+x])+.5)/16.;}
 vec3 col(float m,float i){return texelFetch(P,ivec2(int(i),int(m+.5)),0).rgb;}
@@ -112,7 +112,7 @@ void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(A,ip,0),b=texelFet
  float k=clamp(floor(l*n+(bay(ip)-.5)*dith*(a.z>.5?2.2:1.)+clamp(hi,-1.,1.)),0.,n-1.);
  vec3 c=ink?vec3(.086,.05,.18):soft?col(a.y,max(0.,min(1.,k-2.))):col(a.y,k);
  if(inv>.5&&a.w==40.)c=col(a.y,n-1.-k);
- o=vec4(c,1.);}`;
+ o=(cut>.5&&a.w==0.&&!ink)?vec4(0.):vec4(c,1.);}`;
 export class GL{
  constructor(){const c=this.c=document.createElement('canvas');c.width=W;c.height=H;const g=this.g=c.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
   if(!g.getExtension('EXT_color_buffer_float'))throw Error('no float targets');
@@ -130,7 +130,7 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
   g.uniform1f(q.l('fov'),(s.fov||35)*Math.PI/180);g.uniform1f(q.l('roll'),s.roll||0);const u=new Float32Array(64);(s.U||[]).forEach((v,i)=>v&&u.set(v,i*4));g.uniform4fv(q.l('U'),u);
   const j=new Float32Array(54);(s.J||[]).forEach((v,i)=>v&&j.set(v,i*3));g.uniform3fv(q.l('J'),j);g.uniform4fv(q.l('XR'),s.xr||[0,0,0,0]);
   g.drawArrays(g.TRIANGLES,0,3);const o=this.post;g.useProgram(o.p);g.bindFramebuffer(g.FRAMEBUFFER,null);[this.A,this.B,this.P].forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x);g.uniform1i(o.l('ABP'[i]),i);});
-  g.uniform2f(o.l('R'),W,H);g.uniform1f(o.l('dith'),s.dith??.26);g.uniform1f(o.l('inv'),s.inv||0);g.drawArrays(g.TRIANGLES,0,3);return this.c;}
+  g.uniform2f(o.l('R'),W,H);g.uniform1f(o.l('dith'),s.dith??.26);g.uniform1f(o.l('inv'),s.inv||0);g.uniform1f(o.l('cut'),s.cut||0);g.drawArrays(g.TRIANGLES,0,3);return this.c;}
 }
 // world -> pixel, the same camera as the shader
 export function project(s,p){const sub=(a,b)=>a.map((x,i)=>x-b[i]),cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
