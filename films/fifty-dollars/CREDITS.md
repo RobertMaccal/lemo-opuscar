@@ -1,4 +1,5 @@
 # Fifty Dollars: credits
+- Voice: ElevenLabs, "Tyler - Natural American Narrator".
 - Picture, characters, sets, score and sound effects: made for this film in code.
-- Orchestra samples: VSCO 2 Community Edition (CC0), VCSL (CC0), and Salamander Grand Piano (see the library's core/audio/INSTRUMENTS.md for its licence line).
+- Orchestra samples (CC0, no credit needed): VS Chamber Orchestra: Community Edition and Versilian Community Sample Library (Versilian Studios).
 - Fonts: Cinzel, Inter Display (OFL).
