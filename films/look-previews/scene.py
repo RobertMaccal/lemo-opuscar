@@ -97,13 +97,13 @@ if shot=='port':
     seat(1.22,.46,SEAT)
     # seat of the man
     box(-.44,.56,.86,.24,.54,1.30,SEAT,.10,6,(0,-.10,0)); box(-.49,.54,1.52,.20,.38,.26,SEAT2 if look=='A' else SEAT,.06,6,(0,-.14,0))
-    card('port',-.10,.22,-.02,1.80,0,dict(A=.62,B=.70,C=.80)[look])
+    c=card('port',-.10,.22,-.02,1.80,0,dict(A=.62,B=.70,C=.80)[look])
     # tray and glass
     box(.72,.10,.80,.46,.36,.025,MET,.01); 
     gm=bpy.data.materials.new('glass'); gm.use_nodes=True; b=gm.node_tree.nodes['Principled BSDF']; b.inputs['Transmission Weight'].default_value=1; b.inputs['Roughness'].default_value=.03; b.inputs['IOR'].default_value=1.06
     def cyl(r,d,x,y,z,m): bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=r,depth=d,location=(x,y,z)); return add(bpy.context.object,m)
     cyl(.050,.105,.62,.02,.866,gm); tube([(.62+.050*math.cos(a*math.pi/24),.02+.050*math.sin(a*math.pi/24),.918) for a in range(48)],.0022,mat('rim','#ffffff',.2,em=.7,noise=0),True); cyl(.047,.034,.62,.02,.834,mat('bourbon',{'A':'#d9822b','B':'#c8362c','C':'#ff9a4a'}[look],.2,em=.55,noise=0))
-    clouds(lambda i:(random.uniform(-7,9),random.uniform(6,16),random.uniform(-3.4,-.15)),60,.9,1.9,.22); sky()
+    CL=clouds(lambda i:(random.uniform(-7,9),random.uniform(6,16),random.uniform(-2.2,.12)),60,.9,1.9,.22); sky()
     moon((2.75,19,2.55),.55,(0,0,1.4))
     light('SUN',(6,9,5),(0,0,1.2),3.2*K['kP'],K['key'],.03); light('AREA',(1.6,.75,1.5),(0,.1,1.2),7*K['kP'],K['key'],.5,.6)
     light('SPOT',(-.35,.35,1.93),(.35,.05,.8),30*K['wP'],K['warm'],1.15); light('AREA',(-1.5,-2.4,2.2),(0,.6,1.2),(10 if look!='B' else 46),K['key'] if look!='C' else K['warm'],2.5)
@@ -134,6 +134,7 @@ r=sc.render; r.engine='CYCLES'; r.resolution_x,r.resolution_y,r.resolution_perce
 cy=sc.cycles; cy.samples=spp; cy.use_denoising=True; cy.denoiser='OPENIMAGEDENOISE'; cy.max_bounces=6; cy.transparent_max_bounces=8; cy.sample_clamp_indirect=4; cy.use_adaptive_sampling=True; cy.adaptive_threshold=.02
 sc.view_settings.view_transform='Standard' if look=='B' else 'AgX'; sc.view_settings.look='None' if look=='B' else 'AgX - Medium High Contrast'; sc.view_settings.exposure=dict(A=1.15 if shot=='port' else .9,B=-.30,C=1.0 if shot=='port' else .8)[look]
 r.image_settings.file_format='PNG'; r.filepath=f'{HERE}/out/r_{look}_{shot}.png'
+if os.environ.get('ANIM'): exec(open(f'{HERE}/anim.py').read()); sys.exit()
 vl=sc.view_layers[0]; bpy.ops.render.render(write_still=True)
 
 if look=='B': # a pencil line round the 3D forms: render surface direction, find its edges later
