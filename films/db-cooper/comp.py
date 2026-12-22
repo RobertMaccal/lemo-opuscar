@@ -121,10 +121,10 @@ def seen(alpha,p):  # how much of the light source is uncovered
     c=alpha[max(0,y0):max(1,y0+2*r),max(0,x0):max(1,x0+2*r)]; return float(1-c.mean()) if c.size else .55
 def grade(x,mul,sat=1,gam=1): 
     x=np.clip(x,0,1)*np.float32(mul); l=x.mean(2,keepdims=True); x=l+(x-l)*sat; return np.clip(x,0,1)**gam if gam!=1 else x
-MOON=(9.2,75,9.4)
+MOON=(9.2,75,9.4); MR=4.2
 # ---------- shots: each takes t (film seconds) and u (seconds since the cut)
 def doorway(t,k,man=None,shut=None,notes=(),glare=1.,seed=0,ex=1.,shake=0):
-    P=plate('wide'); j=lambda a:math.sin(t*a); cam=Cam(P,loc=(-.28+.24*k+.003*j(31)+shake*j(83)*.02,-3.35+1.45*k,1.28-.02*k+.003*j(37)+shake*j(71)*.02),look=(.05,2.0,.86+.10*k)); b=dusk(warp(P,cam,'bg'),(.60,.62,.74)); s,fl,_=warp(P,cam); al=s[...,3:]; S=s[...,:3]; front=None
+    P=plate('wide'); j=lambda a:math.sin(t*a); cam=Cam(P,loc=(-.28+.24*k+.003*j(31)+shake*j(83)*.02,-3.35+1.45*k,1.28-.02*k+.003*j(37)+shake*j(71)*.02),look=(.05,2.0,.86+.10*k)); b=dusk(warp(P,cam,'bg'),(.50,.52,.68)); s,fl,_=warp(P,cam); al=s[...,3:]; S=s[...,:3]; front=None
     if shut is not None and shut<1:
         y=mix(cam.pt((0,2.05,2.3))[1],cam.pt((0,2.05,-.05))[1],shut); yy=np.arange(H,dtype=np.float32)[:,None,None]; m=np.clip((yy-y)/5,0,1); b=b*(1-m)+np.float32([.045,.06,.10])*m+np.exp(-np.abs(yy-y)/16)*np.float32([1,.8,.5])*.9; S=S*(.42+.58*shut)
     if man:
@@ -142,7 +142,7 @@ def doorway(t,k,man=None,shut=None,notes=(),glare=1.,seed=0,ex=1.,shake=0):
         for cd in cards: x=over(x,cd,(.78,.76,.74))
     if front is not None: x=over(x,front,(.9,.92,1.0)); A=np.maximum(A,front[...,3])
     if man and y>1.99: A=np.maximum(A,a[...,3])
-    p=cam.pt(MOON); v=seen(A,p)*(1 if shut is None else float(shut>.45)); return lens(grade(x,(1.0*ex,.985*ex,1.03*ex),1.08),t,p[:2],v*.78,glare*1.05,.62,1.1,1.1,.7,.16,.5,seed,.26)
+    p=cam.pt(MOON); v=seen(A,p)*(1 if shut is None else float(shut>.45)); return moonface(lens(grade(x,(1.0*ex,.985*ex,1.03*ex),1.08),t,p[:2],v*.78,glare*1.05,.55,1.1,1.1,.7,.16,.5,seed,.26),p,cam.f*MR/p[2])
 def stream(t,t1):
     L=[]; rg=np.random.default_rng(31)     # loose twenties, sucked down the cabin and out of the door
     for i in range(34):
