@@ -1,0 +1,52 @@
+[
+ {
+  "id": "l1",
+  "text": "October, nineteen eighteen. Five hundred men are trapped in a ravine.",
+  "voice": "bm_george",
+  "speed": 0.94,
+  "lang": "en-gb",
+  "asr": "October 1918, 500 men are trapped in a ravine."
+ },
+ {
+  "id": "l2",
+  "text": "Then the shells start to fall. Their own shells.",
+  "voice": "bm_george",
+  "speed": 0.92,
+  "lang": "en-gb"
+ },
+ {
+  "id": "l3",
+  "text": "They have one way left to call for help. One pigeon.",
+  "voice": "bm_george",
+  "speed": 0.92,
+  "lang": "en-gb"
+ },
+ {
+  "id": "l4",
+  "text": "Every rifle on the ridge opens fire.",
+  "voice": "bm_george",
+  "speed": 0.98,
+  "lang": "en-gb"
+ },
+ {
+  "id": "l5",
+  "text": "The bird is hit.",
+  "voice": "bm_george",
+  "speed": 0.88,
+  "lang": "en-gb"
+ },
+ {
+  "id": "l6",
+  "text": "And then, he gets back up.",
+  "voice": "bm_george",
+  "speed": 0.86,
+  "lang": "en-gb"
+ },
+ {
+  "id": "l7",
+  "text": "One hundred and ninety-four men walked out.",
+  "voice": "bm_george",
+  "speed": 0.88,
+  "lang": "en-gb"
+ }
+]

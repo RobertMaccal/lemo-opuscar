@@ -1,0 +1,5 @@
+.venv/
+out/
+audio/*.wav
+__pycache__/
+stills/
