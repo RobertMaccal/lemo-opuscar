@@ -1,6 +1,6 @@
 """Fifty Dollars. Every cut hangs on a spoken word (audio/words.json), so the picture follows the voice.
 comp.py <part> <parts> | comp.py =t,t,..  -> out/fr/%05d.jpg"""
-from lib import *; import re
+from lib import *; import re,functools
 WD=json.load(open('audio/words.json')); KEY=[re.sub(r"[^a-z']",'',w['t'].lower()) for w in WD]
 def at(ph,after=0.):   # when a phrase starts
     p=ph.lower().split()
@@ -238,16 +238,17 @@ def gild(x,m,y,big):
     x[y:y+h]=r; return x
 # ---------- captions
 CAP=[l.rsplit('|',1) for l in """A father gave his son|5
-#$500|3
+#five hundred dollars.|3
 By midnight,|2
 he had|2
-#$50 left.|2
+#fifty left.|2
 First, the movies.|3
 Then a restaurant.|3
 Then the arcade.|3
 Then the fair,|3
 with all of his friends.|5
-#$450|5
+#Four hundred|2
+#and fifty dollars,|3
 gone in one night.|4
 He came home,|3
 and handed his father|4
@@ -261,7 +262,7 @@ for me.|2
 Tomorrow, go and work|4
 for one day.|3
 And bring me|3
-#$50.”|2
+#fifty dollars.”|2
 Easy, the son thought.|4
 So the next morning,|4
 he found work.|3
@@ -275,7 +276,7 @@ And every hour felt|4
 like a whole day.|4
 That night,|2
 he came home,|3
-and put $50|4
+and put fifty dollars|4
 in his father's hand.|4
 His father smiled.|3
 “Good.|1
@@ -297,39 +298,53 @@ Every bill|2
 I ever gave you|4
 came from a day|4
 just like that one.”|4
-Last night, $50|4
+Last night,|2
+fifty dollars|2
 was nothing.|2
 Tonight,|1
 #it was everything.|3
 So before you spend it,|5
 remember|1
 #who earned it.|3""".split('\n')]
-C=[]; i=0
-for s,n in CAP: C.append([s,WD[i]['a'],WD[i+int(n)-1]['b']]); i+=int(n)
+C=[]; i=0   # line, first word, off, [(on, end) per word]
+for s,n in CAP: n=int(n); assert len(s.split())==n,s; C.append([s,WD[i]['a'],WD[i+n-1]['b'],[(w['a'],w['b']) for w in WD[i:i+n]]]); i+=n
 assert i==len(WD),(i,len(WD))
-for a,b in zip(C,C[1:]): a[2]=b[1]-.03 if b[1]-a[2]<.45 else a[2]+.30
+for a,b in zip(C,C[1:]): a[2]=b[1] if b[1]-a[2]<.60 else a[2]+.45
 C[-1][2]=DUR-.35
 F1='/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf'
-@lru_cache(200)
-def capimg(s,big):
-    if big: f=ImageFont.truetype('Cinzel.ttf',118); f.set_variation_by_axes([800])
-    else: f=ImageFont.truetype(F1,74)
-    s=s.upper() if big else s; w=f.getlength(s)
+@functools.lru_cache(8)
+def capwords(s,big):   # every word sits where it will end up, so nothing moves as the line fills
+    if big: f=ImageFont.truetype('Cinzel.ttf',112); f.set_variation_by_axes([800])
+    else: f=ImageFont.truetype(F1,78)
+    w=f.getlength(s)
     if w>930: f=f.font_variant(size=int(f.size*930/w)); (big and f.set_variation_by_axes([800])); w=f.getlength(s)
-    im=Image.new('L',(W,260),0); ImageDraw.Draw(im).text((W/2,130),s,font=f,fill=255,anchor='mm'); return np.asarray(im,np.float32)/255
+    o=[]; p=''; X=(W-w)/2
+    for v in s.split():
+        im=Image.new('L',(W,260),0); a=X+f.getlength(p); ImageDraw.Draw(im).text((a,130),v,font=f,fill=255,anchor='lm'); o.append((np.asarray(im,np.float32)/255,a+f.getlength(v)/2)); p+=v+' '
+    return o
+YEL=np.float32([1,.80,.12]); WHT=np.float32([1,.99,.96])
 def captions(x,t):
-    for s,a,b in C:
-        if a-.03<=t<b:
-            big=s[0]=='#'; m=capimg(s.lstrip('#'),big); q=out3((t-a+.05)/.16); k=mix(1.12 if big else .95,1+.02*(t-a),q); M=np.float32([[k,0,W/2*(1-k)],[0,k,130*(1-k)]]); x=gild(x,cv2.warpAffine(m,M,(W,260))*q,1470 if s[:6]=='#Brick' else 1290,big)
+    """a word is drawn only from the moment it is spoken: yellow while he says it, then white"""
+    for s,a,b,T_ in C:
+        if not a<=t<b: continue
+        big=s[0]=='#'; y=1470 if s[:6]=='#Brick' else 1290; m=np.zeros((260,W),np.float32); gl=m.copy(); col=np.zeros((260,W,3),np.float32); L=capwords(s.lstrip('#'),big); fo=cl((b-t)/.12) if b-T_[-1][1]>.44 else 1
+        for j,((g,cx),(on,en)) in enumerate(zip(L,T_)):
+            if t<on: break
+            off=T_[j+1][0] if j+1<len(T_) else en; q=out3((t-on+1/FPS)/.12); d=sm((t-off+(.09 if j+1<len(T_) else 0))/.10); k=mix(1.10,1,q)
+            if k>1.001: g=cv2.warpAffine(g,np.float32([[k,0,cx*(1-k)],[0,k,130*(1-k)]]),(W,260))
+            g=g*q*fo; c=YEL*(1-d)+WHT*d; m=np.maximum(m,g); col=np.maximum(col,(g>0)[...,None]*c); gl=np.maximum(gl,g*(1-d))
+        r=x[y:y+260]; sh=np.clip(bl(m,16)*1.3+bl(m,4)*.7,0,1)[...,None]*.66; r=r*(1-sh)+np.float32([.01,.015,.04])*sh; r=r*(1-m[...,None])+col*m[...,None]
+        r=1-(1-np.clip(r,0,1))*(1-np.clip(bl(gl,18)[...,None]*GOLD*(.42 if big else .30),0,1)); x[y:y+260]=r
     return x
 def shot(k,t): a=CUTS[k][0]; b=CUTS[k+1][0] if k+1<len(CUTS) else DUR; return np.clip(CUTS[k][1](t,t-a,b-a),0,1)
+NOCAP=os.environ.get('NOCAP')   # frames without captions; cap.py adds them afterwards
 def frame(n):
     t=n/FPS; k=max(i for i,c in enumerate(CUTS) if c[0]<=t+1e-6); x=shot(k,t); a=CUTS[k][0]
     if a in SOFT and t-a<SOFT[a]: q=sm((t-a)/SOFT[a]); x=shot(k-1,t)*(1-q)+x*q
     for h in HITS:
         d=t-h
         if 0<=d<.3: x=1-(1-x)*(1-np.float32([1,.86,.62])*.30*math.exp(-d*13))
-    x=counter(np.float32(np.clip(x,0,1)),t); x=captions(np.float32(np.clip(x,0,1)),t)
+    x=counter(np.float32(np.clip(x,0,1)),t); x=x if NOCAP else captions(np.float32(np.clip(x,0,1)),t)
     if t>DUR-.35: x=x*mix(1,.0,ramp(t,DUR-.35,DUR-.02))
     g=np.random.default_rng(n).standard_normal((H//2,W//2,1)).astype(np.float32); g=cv2.resize(g,(W,H),interpolation=cv2.INTER_LINEAR)[...,None]; x=x+g*.015*(1.15-x.mean(2,keepdims=True)); return (np.clip(x,0,1)*255+.5).astype(np.uint8)
 if __name__=='__main__':
