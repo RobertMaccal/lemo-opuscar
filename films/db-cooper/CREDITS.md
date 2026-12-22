@@ -1,0 +1,3 @@
+- Voice, score and effects: generated with ElevenLabs (voice "Tyler", music v2.5, sound effects v3).
+- Fonts: Inter Display, Cinzel, Patrick Hand (SIL Open Font License).
+- Pictures: all drawn and rendered in code for this film (Blender Cycles, SVG, OpenCV).
