@@ -64,14 +64,14 @@ def fighter(loc,rot,s=1):
     for r_,x,e,c in ((.5,-9.65,22,'#ffb469'),): body([(x,.02,.1,1),(x-.02,r_,.1,1),(x-1.6,r_*.55,.1,1),(x-3.2,.02,.1,1)],mat('ab',c,1,em=e,noise=0))
     return par(list(set(sc.objects)-b),loc,rot,s)
 def pine(m1,seed):
-    random.seed(seed); v=[];f=[]; n=9
-    for k in range(6):
-        z=.9+k*1.25; r=1.75*(1-k/6.6); b=len(v)
-        for i in range(n*2): a=math.pi*i/n; q=r*(1 if i%2 else .66)*random.uniform(.85,1.12); v.append((q*math.cos(a),q*math.sin(a),z-(.30 if i%2 else 0)))
-        v.append((0,0,z+2.1)); f+=[(b+i,b+(i+1)%(2*n),b+2*n) for i in range(2*n)]
+    random.seed(seed); v=[];f=[]; n=13; T=9
+    for k in range(T):   # drooping skirts of branches, each clear of the next
+        z=.7+k*.86; r=2.05*(1-k/(T+.6))**.85; b=len(v); ph=random.uniform(0,6)
+        for i in range(n*2): a=math.pi*i/n+ph; q=r*(random.uniform(.92,1.15) if i%2 else random.uniform(.58,.70)); v.append((q*math.cos(a),q*math.sin(a),z-(.42*r/2 if i%2 else -.10)))
+        v.append((0,0,z+1.35)); f+=[(b+i,b+(i+1)%(2*n),b+2*n) for i in range(2*n)]
     me=bpy.data.meshes.new('p'); me.from_pydata(v,[],f); me.materials.append(m1); return me
 def trees(ms,pts):
-    for x,y,z,s in pts: o=bpy.data.objects.new('p',random.choice(ms)); o.location=(x,y,z); o.scale=(s*.9,s*.9,s*random.uniform(1,1.35)); o.rotation_euler=(0,0,random.uniform(0,6)); sc.collection.objects.link(o)
+    for x,y,z,s in pts: o=bpy.data.objects.new('p',random.choice(ms)); o.location=(x,y,z); o.scale=(s*.9,s*.9,s*random.uniform(.95,1.2)); o.rotation_euler=(0,0,random.uniform(0,6)); sc.collection.objects.link(o)
 def imgmat(n,file,em=0,rough=.8):
     m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; b=t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=rough; x=t.nodes.new('ShaderNodeTexImage'); x.image=bpy.data.images.load(f'{HERE}/out/art/{file}'); t.links.new(x.outputs[0],b.inputs['Base Color'])
     if em: t.links.new(x.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=em
@@ -154,11 +154,11 @@ elif shot=='fall':      # above the clouds, looking along the drop
     ONE=True; o=cloudsea(7,-46,-110,110,-50,330,190,5,.05); skyramp(NIGHT,-.30,.46,.55); moon((40,420,52),36,(0,0,0)); light('SUN',(3,20,6),(0,0,0),4.0,'#bcd2ee',.02); light('SUN',(5,16,1.2),(0,0,0),1.6,'#ff9c5a',.03)
     aim((0,-30,0),(0,60,-9),30,90,60); EXPO=.95
 elif shot=='forest':
-    ONE=True; g=mat('gr','#1d2c2f',1,noise=.2,scale=.2); ms=[pine(mat('pn'+str(i),c,.95,noise=0),i) for i,c in enumerate(('#46605c','#38504f','#5a7268'))]
+    ONE=True; g=mat('gr','#1d2c2f',1,noise=.2,scale=.2); ms=[pine(mat('pn'+str(i),c,.95,noise=0),i) for i,c in enumerate(('#5a6f68','#465a58','#728479'))]
     H=lambda x,y:6*math.sin(x*.035+1)+5*math.sin(y*.045+x*.02)+.0016*max(0,y-40)**1.72+2*math.sin(x*.11)*math.cos(y*.09); n=70; v=[(-150+300*i/n,-30+330*j/n,H(-150+300*i/n,-30+330*j/n)) for j in range(n+1) for i in range(n+1)]; mesh(v,[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(n) for i in range(n)],g)
     random.seed(8); P_=[]
-    while len(P_)<1500:
-        y=300*random.random()**1.25-12; x=random.uniform(-1,1)*(26+y*.42); P_.append((x,y,H(x,y)-.4,random.uniform(1.5,3.0)))
+    while len(P_)<1150:
+        y=300*random.random()**1.25-12; x=random.uniform(-1,1)*(26+y*.42); P_.append((x,y,H(x,y)-.4,random.uniform(1.0,2.0)))
     trees(ms,P_); skyramp(NIGHT,-.05,.40,.6); moon((62,480,150),23,(0,0,20)); light('SUN',(12,5,9),(0,0,0),7,'#a9c6f0',.02); light('SUN',(-6,-9,6),(0,0,0),2.2,'#6f94e6',.4)
     aim((0,-34,44),(0,70,17),36,120,60); EXPO=1.05
 elif shot=='river':     # February 1980, sunrise

@@ -171,15 +171,16 @@ def skyjet(t,u,flip=False,night=False):
     P=plate('sunsetjet'); d=1 if not flip else -1; cb=Cam(P,mv=(-5+3.4*u,1.2*math.sin(u*.5),1+2.2*u)); cs=Cam(P,mv=(-1.2+.9*u,.35*math.sin(u*1.1),1+3.0*u),ypr=(0,0,.010*math.sin(u*1.3))); b=warp(P,cb,'bg'); s,_,_=warp(P,cs); al=s[...,3:]; x=b*(1-al)+s[...,:3]; p=cb.pt((34,420,16)); v=seen(al[...,0],p)
     if flip: x=x[:,::-1].copy(); p=(W-p[0],p[1])
     if night: x=grade(x,(.80,.74,.98),1.05)
-    return lens(x,t,p[:2],v*1.0,1.15 if not night else 1.0,.95 if not night else .7,1.25,1.3,.8,.20,.25,3,.24)
+    return lens(x,t,p[:2],v*1.0,(.92 if not night else 1.0),.95 if not night else .7,1.25,1.3,.8,.16,.25,3,.24)
 def seat(t,u,k,zoom=1,look=None,lk=0,glint=None,night=0,dark=1.,seed=4):
     P=plate('port'); cam=Cam(P,loc=(.16+.05*k,-3.05+.42*k,1.30),look=look or (.16+.05*k,.4,1.22+.03*k),zoom=zoom); b=warp(P,cam,'bg'); s,_,_=warp(P,cam); al=s[...,3:]; x=b*(1-al)+s[...,:3]; i=0 if glint is None else int(cl((t-glint)*12+1,0,8)) if 0<=(t-glint)*12<8 else 0
     if night: x=grade(x,(mix(1,.42,night),mix(1,.55,night),mix(1,1.0,night)),1.0)
     a=stand(('port_' if night>.5 else 'ports_')+str(i),cam,-.10,.22,-.02+.004*math.sin(t*2.2),1.80); x=over(x,a,np.float32([1,.97,.96])*dark if night<=.5 else np.float32([.80,.86,1.06])*dark); A=np.maximum(al[...,0],a[...,3]); p=cam.pt((2.75,19,2.1)); return lens(x,t,p[:2],seen(A,p)*(1 if not night else .8),1.0,1-.65*night,1.1,1.2,.9,.17,.9,seed,.28)
+def amber(x): k=np.clip((x[...,:1]-x[...,2:3]-.42)/.22,0,1); return x*(1-k*np.float32([.18,.30,.45]))   # orange juice into bourbon
 def bourbon(t,u):
-    P=plate('tray'); cam=Cam(P,mv=(-.05+.035*u,.02,.06+.10*u),look=(.79,.40,.95),lk=.8,zoom=1.18); x,_,_=warp(P,cam); p=cam.pt((1.0,19,2.5)); return lens(x[...,:3],t,p[:2],.95,1.15,1,1.2,1.4,1,.2,1,5,.28)
+    P=plate('tray'); cam=Cam(P,mv=(-.015+.012*u,.0,.03+.07*u),look=(.79,.40,.95),lk=.8,zoom=1.18); x,_,_=warp(P,cam); p=cam.pt((1.0,19,2.5)); return lens(amber(x[...,:3]),t,p[:2],.95,1.15,1,1.2,1.4,1,.2,1,5,.28)
 def pass_note(t,u):
-    P=plate('tray'); cam=Cam(P,mv=(-.02-.02*u,.03,.02+.05*u),look=(.70,.34,.92),lk=.6); x,_,_=warp(P,cam); x=bl(x[...,:3],2.2); q=1-(1-cl(u/.75))**3; X=mix(.10,.54,q); T=A3(0,math.cos(.75),math.sin(.75)); o=A3(X,.02,.845); sh=card3('note_0',cam,o+A3(.015,.0,-.02),(.17,.02,0),T*.118,blur=9); x=x*(1-.5*sh[...,3:]); x=over(x,card3('note_0',cam,o,(.17,.02,.004),T*.118),(.80,.72,.63)); x=over(x,card3('hand',cam,A3(X-.26,.0,.79),(.39,.02,0),T*.25)); p=cam.pt((1.0,19,2.5)); return lens(x,t,p[:2],.95,1.1,1,1.1,1.3,1,.18,.9,6,.28)
+    P=plate('tray'); cam=Cam(P,mv=(-.005-.008*u,.0,.01+.05*u),look=(.70,.34,.92),lk=.6); x,_,_=warp(P,cam); x=bl(amber(x[...,:3]),2.2); q=1-(1-cl(u/.75))**3; X=mix(.10,.54,q); T=A3(0,math.cos(.75),math.sin(.75)); o=A3(X,.02,.845); sh=card3('note_0',cam,o+A3(.015,.0,-.02),(.17,.02,0),T*.118,blur=9); x=x*(1-.5*sh[...,3:]); x=over(x,card3('note_0',cam,o,(.17,.02,.004),T*.118),(.80,.72,.63)); x=over(x,card3('hand',cam,A3(X-.26,.0,.79),(.39,.02,0),T*.25)); p=cam.pt((1.0,19,2.5)); return lens(x,t,p[:2],.95,1.1,1,1.1,1.3,1,.18,.9,6,.28)
 def duo(t,mv,zoom=1,look=None): P=plate('duo'); cam=Cam(P,mv=mv,zoom=zoom,look=look); b=warp(P,cam,'bg'); s,_,_=warp(P,cam); return P,cam,b*(1-s[...,3:])+s[...,:3],s[...,3]
 SUN2=(1.02,19,1.75)
 def smile(t,u):
