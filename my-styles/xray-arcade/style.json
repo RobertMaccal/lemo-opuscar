@@ -1,0 +1,14 @@
+{
+ "slug": "xray-arcade",
+ "en": "X-Ray Arcade",
+ "cn": "透视像素",
+ "based_on": "core",
+ "borrows": [],
+ "size": "1080x1920",
+ "fps": 24,
+ "library_version": "0070ed0",
+ "created": "2026-12-22",
+ "line": "True 3D worlds lit and squeezed into chunky indexed pixels, with an X-ray beam that turns any shot inside out and a health bar shaped like the subject.",
+ "line_cn": "真 3D 光影压进粗颗粒像素与有限色板；一道 X 光扫描线把画面由外翻到内，血条就是主角本身。",
+ "film": "Titanium"
+}
