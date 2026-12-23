@@ -1,0 +1,5 @@
+SLAM: credits
+Picture, 3D models, pixel font, interface: drawn in code for this film.
+Music and sound effects: composed and synthesised in code for this film (mix.py). No samples, no voice.
+Helpers: easing/random functions from core/lib.js and noise/foley functions from core/audio/sfx.py, MIT licence (see the library's LICENSE).
+No third-party images, fonts, footage or audio.
