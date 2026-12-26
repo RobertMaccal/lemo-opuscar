@@ -3,7 +3,7 @@ import bpy,sys,os,time
 out,pct,sm,*fr=sys.argv[1:]; F=[]
 for f in fr:
     a,_,b=f.partition('-'); F+=range(int(a),int(b or a)+1)
-bpy.ops.wm.open_mainfile(filepath=os.path.abspath('gut-journey.blend')); s=bpy.context.scene
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(os.environ.get('BLEND','gut-journey.blend'))); s=bpy.context.scene
 s.render.resolution_percentage=int(pct); s.cycles.samples=int(sm)
 for f in F:
     p=os.path.abspath(f'{out}/{f:04d}.png')

@@ -1,3 +1,4 @@
-Picture: modelled, animated and rendered in code with Blender 5.3 (Cycles). No stock models, footage or AI video.
+Picture: modelled, animated and rendered in code with Blender 5.3 (Cycles). No footage, no AI video.
+Human body and skeleton (finale): "Human Base Meshes" bundle 1.4.1, Blender Studio, CC0, https://www.blender.org/download/demo-files/#assets ; skin, eyes, hair, shorts, organs and the fit of the skeleton made for this film.
 Score: written for this film, played by samples from VSCO 2 Community Edition (Versilian Studios), CC0 1.0, https://versilian-studios.com/vsco-community/
-Foley (steps, breath, heartbeat, jaw): synthesised in sound.py.
+Foley (steps, breath, heartbeat, gulp, plunge, bubbles, stones, squelches): synthesised in sound.py.

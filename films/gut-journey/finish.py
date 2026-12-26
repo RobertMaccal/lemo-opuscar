@@ -1,24 +1,34 @@
-"""frames + mix -> gut-journey.mp4: same size for every frame, lens ripple at the plunge, grade, grain, cut to black on the last hit."""
-import numpy as np,subprocess,glob
+"""frames + mix -> gut-journey.mp4: joins the two interior scenes and the finale, evens lamp flicker, lens ripple, grade, bloom, grain."""
+import numpy as np,subprocess,sys; from multiprocessing import Pool
 from PIL import Image
-from scipy.ndimage import map_coordinates,gaussian_filter
-W,H,FPS=1080,1920,24; HIT=22.02; END=32.3; TOTAL=33.4
-ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-i','work/mix.wav','-filter_complex',
- '[0:v]unsharp=5:5:0.45:5:5:0,eq=contrast=1.08:saturation=0.94,noise=alls=3:allf=t,format=yuv420p[v];[1:a]loudnorm=I=-14:TP=-1.2:LRA=14,volume=-1.4dB,aresample=48000[a]','-map','[v]','-map','[a]',
- '-t',str(TOTAL),'-c:v','libx264','-preset','slow','-crf','19','-maxrate','13M','-bufsize','30M','-c:a','aac','-b:a','256k','-movflags','+faststart','gut-journey.mp4'],stdin=subprocess.PIPE)
-from scipy.ndimage import gaussian_filter1d
-m=np.array([np.asarray(Image.open(f'frames/{k+1:04d}.png').convert('L').resize((54,96))).mean() for k in range(780)]); gain=np.clip(gaussian_filter1d(m,3.,mode='nearest')/m,.85,1.4); gain[522:542]=1; gain[:154]=1   # even out lamp flicker
-yy,xx=np.mgrid[0:H,0:W].astype('f4')
-for i in range(int(TOTAL*FPS)):
-    t=i/FPS
-    if t>=END+.02: im=np.zeros((H,W,3),'u1')
-    else:
-        im=np.asarray(Image.open(f'frames/{i+1:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS)); u=t-HIT; im=np.clip(im*gain[i],0,255).astype('u1')
-        if -.03<=u<1.3:                            # water running over the lens
-            a=26*np.exp(-max(u,0)*3.2); r=np.hypot(xx-W/2,(yy-H/2)); dx=a*np.sin(yy/75+u*17)+.7*a*np.sin(r/60-u*26)*(xx-W/2)/600; dy=a*np.cos(xx/90+u*14)+.7*a*np.sin(r/60-u*26)*(yy-H/2)/900
-            im=np.stack([map_coordinates(im[...,c],[yy+dy*(1+.08*c),xx+dx*(1+.08*c)],order=1,mode='reflect') for c in range(3)],-1); s=5*np.exp(-max(u,0)*7)
-            if s>.4: im=gaussian_filter(im.astype('f4'),(s,s,0)).astype('u1')
-    g=np.interp(t,[16.6,18.4],[1.28,1.05]); im=(255*(np.arange(256)/255)**(1/g)+.5).astype('u1')[im]          # the mouth is dark and needs lifting; the stomach should stay deep
-    ff.stdin.write(im.tobytes())
-ff.stdin.close(); assert ff.wait()==0
-subprocess.run(['ffmpeg','-v','error','-y','-ss','19.4','-i','gut-journey.mp4','-frames:v','1','-q:v','2','poster.jpg'],check=True)
+from scipy.ndimage import map_coordinates,gaussian_filter,gaussian_filter1d
+W,H,FPS=1080,1920,24; HIT=22.02; TOTAL=87.6; NF=2088; J0,J1=712,728            # J0-J1: old and new duodenum overlap
+def src(n): return f'frames/{n:04d}.png' if n<J0 else f'frames2/{n:04d}.png'
+def load(p,size): return Image.open(p).convert('RGB').resize(size,Image.LANCZOS)
+def frame(n,size=(W,H)):
+    a=np.asarray(load(src(n),size),'f4')
+    if J0<=n<J1: k=(n-J0+1)/(J1-J0+1); a=a*k+np.asarray(load(f'frames/{n:04d}.png',size),'f4')*(1-k)
+    return a
+def mean(n): return frame(n,(54,96)).mean()
+def work(q):
+    i,gain=q; t=i/FPS; n=i+1
+    if n>NF: return np.zeros((H,W,3),'u1').tobytes()
+    im=frame(n)*gain; u=t-HIT
+    if -.03<=u<1.3:                                # water running over the lens
+        yy,xx=np.mgrid[0:H,0:W].astype('f4'); a=26*np.exp(-max(u,0)*3.2); r=np.hypot(xx-W/2,(yy-H/2)); dx=a*np.sin(yy/75+u*17)+.7*a*np.sin(r/60-u*26)*(xx-W/2)/600; dy=a*np.cos(xx/90+u*14)+.7*a*np.sin(r/60-u*26)*(yy-H/2)/900
+        im=np.stack([map_coordinates(im[...,c],[yy+dy*(1+.08*c),xx+dx*(1+.08*c)],order=1,mode='reflect') for c in range(3)],-1); s=5*np.exp(-max(u,0)*7)
+        if s>.4: im=gaussian_filter(im,(s,s,0))
+    im=np.clip(im,0,255); g=np.interp(t,[16.6,18.4,30,34,72.6,73],[1.28,1.05,1.05,1.12,1.12,1.0]); im=255*(im/255)**(1/g)
+    b=np.interp(t,[70.8,72.4,73,75,79,80],[0,.8,.8,.10,.10,.55])
+    if b>0:                                        # bloom
+        q=np.maximum(im[::4,::4]-168,0); q=gaussian_filter(q,(5,5,0))*.9+gaussian_filter(q,(22,22,0))*1.1; q=np.stack([np.asarray(Image.fromarray(q[...,c]).resize((W,H),Image.BICUBIC)) for c in range(3)],-1); im=255-(255-im)*(1-np.clip(b*q/255,0,1))
+    w=np.interp(t,[72.35,72.8,73.05,74.5],[0,1,1,0])**1.4; im=im*(1-w)+np.array([255,252,246.])*w; im=im*np.interp(t,[86.0,87.0],[1,0])
+    return np.clip(im,0,255).astype('u1').tobytes()
+if __name__=='__main__':
+    out,a,b=(sys.argv[1:]+['gut-journey.mp4','0',str(TOTAL)])[:3] if len(sys.argv)>3 else ('gut-journey.mp4','0',str(TOTAL)); a,b=float(a),float(b); I=range(int(a*FPS),int(b*FPS))
+    with Pool(4) as P:
+        k=np.arange(max(1,I[0]-12),min(NF,I[-1]+13)+1); m=np.array(P.map(mean,k.tolist(),32)); gn=np.clip(gaussian_filter1d(m,3.,mode='nearest')/np.maximum(m,1),.85,1.4); gn[(k<=154)|((k>522)&(k<=542))|(k>1690)]=1; G=dict(zip(k.tolist(),gn))
+        ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-ss',str(a),'-i','work/mix.wav','-filter_complex','[0:v]unsharp=5:5:0.45:5:5:0,eq=contrast=1.08:saturation=0.94,noise=alls=3:allf=t,format=yuv420p[v];[1:a]loudnorm=I=-14:TP=-1.2:LRA=14,volume=-0.4dB,aresample=48000[a]','-map','[v]','-map','[a]','-t',str(b-a),'-c:v','libx264','-preset','medium','-crf','19','-maxrate','8.2M','-bufsize','18M','-c:a','aac','-b:a','256k','-movflags','+faststart',out],stdin=subprocess.PIPE)
+        for q in P.imap(work,[(i,G.get(i+1,1.)) for i in I],2): ff.stdin.write(q)
+    ff.stdin.close(); assert ff.wait()==0
+    if out=='gut-journey.mp4': subprocess.run(['ffmpeg','-v','error','-y','-ss','85.3','-i',out,'-frames:v','1','-q:v','2','poster.jpg'],check=True)
