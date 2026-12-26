@@ -24,7 +24,7 @@ def work(q):
         yy,xx=np.mgrid[0:H,0:W].astype('f4'); a=26*np.exp(-max(u,0)*3.2); r=np.hypot(xx-W/2,(yy-H/2)); dx=a*np.sin(yy/75+u*17)+.7*a*np.sin(r/60-u*26)*(xx-W/2)/600; dy=a*np.cos(xx/90+u*14)+.7*a*np.sin(r/60-u*26)*(yy-H/2)/900
         im=np.stack([map_coordinates(im[...,c],[yy+dy*(1+.08*c),xx+dx*(1+.08*c)],order=1,mode='reflect') for c in range(3)],-1); s=5*np.exp(-max(u,0)*7)
         if s>.4: im=gaussian_filter(im,(s,s,0))
-    im=np.clip(im,0,255); g=np.interp(t,[16.6,18.4,30,34,72.6,73],[1.28,1.05,1.05,1.12,1.12,1.0]); im=255*(im/255)**(1/g)
+    im=np.clip(im,0,255); g=np.interp(t,[4.5,8.8,16.6,18.4,30,34,72.6,73],[1.10,1.28,1.28,1.05,1.05,1.12,1.12,1.0]); im=255*(im/255)**(1/g)
     b=np.interp(t,[70.8,72.4,73,75,79,80],[0,.8,.8,.10,.10,.55])
     if b>0:                                        # bloom
         q=np.maximum(im[::4,::4]-168,0); q=gaussian_filter(q,(5,5,0))*.9+gaussian_filter(q,(22,22,0))*1.1; q=np.stack([np.asarray(Image.fromarray(q[...,c]).resize((W,H),Image.BICUBIC)) for c in range(3)],-1); im=255-(255-im)*(1-np.clip(b*q/255,0,1))
