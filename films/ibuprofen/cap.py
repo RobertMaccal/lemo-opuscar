@@ -43,7 +43,7 @@ def draw(im,t):
             off=T[j+1][0] if j+1<len(T) else en; q=out3((t-on+1/FPS)/.12); d=sm((t-off+(.09 if j+1<len(T) else 0))/.10); k=1.10-.10*q
             if k>1.001: g=g.transform((W,HH),Image.AFFINE,(1/k,0,cx*(1-1/k),0,1/k,HH/2*(1-1/k)),Image.BICUBIC)
             g=np.asarray(g,'f4')/255*q*fo; c=YEL*(1-d)+WHT*d; m=np.maximum(m,g); col=np.maximum(col,(g>0)[...,None]*c); gl=np.maximum(gl,g*(1-d))
-        r=im[Y:Y+HH]/255; sh=np.clip(gaussian_filter(m,14)*1.4+gaussian_filter(m,4)*.8,0,1)[...,None]*.68; r=r*(1-sh)+np.array([.01,.012,.02],'f4')*sh; r=r*(1-m[...,None])+col*m[...,None]; r=1-(1-np.clip(r,0,1))*(1-np.clip(gaussian_filter(gl,16)[...,None]*np.array([1,.72,.25],'f4')*.28,0,1)); im[Y:Y+HH]=r*255
+        r=im[Y:Y+HH]/255; sh=np.clip(np.clip(gaussian_filter(m,20)*1.5,0,.62)+gaussian_filter(m,3.5)*1.7,0,1)[...,None]*.86; r=r*(1-sh)+np.array([.01,.012,.02],'f4')*sh; r=r*(1-m[...,None])+col*m[...,None]; r=1-(1-np.clip(r,0,1))*(1-np.clip(gaussian_filter(gl,16)[...,None]*np.array([1,.72,.25],'f4')*.28,0,1)); im[Y:Y+HH]=r*255
     return im
 if __name__=='__main__':
     for c in C: print(f'{c[1]:7.2f}-{c[2]:.2f}',' '.join(c[0]))

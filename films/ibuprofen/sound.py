@@ -115,7 +115,7 @@ for x in np.sort(R.uniform(48.6,55.2,34)): put(fol2,blip(R.choice([1174.7,1396.9
 put(fol,squish(.5),51.75,.26); put(fol,blip(120,.35,1.8),52.05,.4); put(fol,squish(.4),53.2,.22); 
 n=int(11.5*SR); u=np.arange(n)/SR; w=lp(R.standard_normal(n),420)*(.55+.45*np.maximum(np.sin(2*np.pi*u/.62),0)**2)*np.interp(u,[0,.6,2,10.6,11.5],[0,1,.6,.5,0]); put(fol,w,53.2,.55)                               # rushing blood
 gurgle(LIV,9.,46,.03,300,900); rumble(LIV-.3,2.6,.12)
-for x in np.r_[np.sort(R.uniform(58.4,62.3,9)),np.sort(R.uniform(62.4,64.1,18))]: put(fol2,blip(R.uniform(900,1500),.18,.45),x,.05*R.uniform(.5,1),R.uniform(-.6,.6))
+for x in np.r_[np.sort(R.uniform(58.4,62.3,9)),np.sort(R.uniform(63.6,64.3,20))]: put(fol2,blip(R.uniform(900,1500),.18,.45),x,.05*R.uniform(.5,1),R.uniform(-.6,.6))
 put(fol,squish(.5),BACK+1.4,.28); put(fol,blip(140,.3,2.),BACK+1.6,.35); 
 for k in range(4): put(fol,squish(.45),67.+.85*k,.13,(-1)**k*.5)
 gurgle(66.6,6.4,70,.075,80,420); put(fol,squish(.5),69.9,.30); put(fol,blip(120,.35,.5),70.05,.36); rumble(70.3,1.7,.17); rumble(71.8,1.4,.17); put(fol,squish(.5),72.9,.28); put(fol,squish(.5),73.2,.3)
