@@ -38,7 +38,9 @@ def nail():
     b=t.n('ShaderNodeBump',{'Height':t.M('ADD',n(1.,(26,.7,1)),t.M('MULTIPLY',n(60.),.10)),'Strength':.30,'Distance':.010}).outputs[0]
     p=t.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':t.M('ADD',.24,t.M('MULTIPLY',n(9.),.14)),'Subsurface Weight':.35,'Subsurface Radius':(.12,.05,.035),'Subsurface Scale':1.,'IOR':1.54,'Normal':b,'Coat Weight':.35,'Coat Roughness':.12},subsurface_method='BURLEY'); return t.out(p.outputs[0])
 def mk(n,v,F,col=None):
-    m=bpy.data.meshes.new(n); m.vertices.add(len(v)); m.vertices.foreach_set('co',np.asarray(v,'f4').ravel()); m.loops.add(F.size); m.loops.foreach_set('vertex_index',F.ravel().astype('i4')); m.polygons.add(len(F)); m.polygons.foreach_set('loop_start',np.arange(0,F.size,F.shape[1],dtype='i4')); m.update(calc_edges=True); m.polygons.foreach_set('use_smooth',[True]*len(F)); o=bpy.data.objects.new(n,m); bpy.context.scene.collection.objects.link(o); return o
+    m=bpy.data.meshes.new(n); m.vertices.add(len(v)); m.vertices.foreach_set('co',np.asarray(v,'f4').ravel()); m.loops.add(F.size); m.loops.foreach_set('vertex_index',F.ravel().astype('i4')); m.polygons.add(len(F)); m.polygons.foreach_set('loop_start',np.arange(0,F.size,F.shape[1],dtype='i4')); m.update(calc_edges=True); m.polygons.foreach_set('use_smooth',[True]*len(F)); o=bpy.data.objects.new(n,m); bpy.context.scene.collection.objects.link(o)
+    if col is not None: m.color_attributes.new('col','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.asarray(col,'f4'),np.ones(len(v),'f4')].astype('f4').ravel())
+    return o
 def vec(o,n,x): o.data.attributes.new(n,'FLOAT_VECTOR','POINT').data.foreach_set('vector',np.asarray(x,'f4').ravel())
 class Kit:
     def __init__(s,pillobj=None):

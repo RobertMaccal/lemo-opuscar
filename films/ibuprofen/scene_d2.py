@@ -1,0 +1,68 @@
+"""film 50.5 - 55.8 s: through one cell of the wall and into a capillary, then with the blood (all new; 1 unit = about 15 micrometres)"""
+import sys; from micro import *; from scipy.ndimage import gaussian_filter1d as gf; from scipy.spatial import cKDTree
+F0,F1=1212,1342; F=np.arange(F0,F1+1); t=(F-1)/FPS; N=len(F); FOG=(.060,.010,.008); s,cam=empty(F0,F1,world=FOG); rg=np.random.default_rng(5)
+# ---------- the capillary's line ----------
+CP=np.array([(-6,1.7,1.6),(-3.6,1.95,1.1),(-1.7,2.25,.55),(-.45,2.85,.12),(.15,3.9,-.05),(.15,5.4,.0),(-.25,7.6,.25),(-.05,10,.05),(.5,13,-.3),(.3,17,0),(0,22,0)]); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(CP,axis=0),axis=1))]; G=np.arange(0,L[-1],.03); LN=np.stack([PchipInterpolator(L,CP[:,i])(G) for i in range(3)],1); LN=gf(LN,14,axis=0,mode='nearest'); G=np.r_[0,np.cumsum(np.linalg.norm(np.diff(LN,axis=0),axis=1))]; TG=nz(np.gradient(LN,axis=0)); E1=nz(np.cross(TG,[.05,.1,1.])); E2=np.cross(TG,E1); at=lambda s_,X=LN:np.stack([np.interp(s_,G,X[:,i]) for i in range(3)],-1); RAD=lambda y:cv(y,[(-9,.60),(3,.62),(5,.72),(8,1.05),(12,1.7),(22,2.2)])
+# ---------- camera: straight through the cell, then along the vessel ----------
+sj=G[np.argmin(np.linalg.norm(LN-[.05,3.6,-.02],axis=1))]; y=cv(t,[(50.45,-7.1),(50.98,-3.6),(51.4,-1.75),(51.8,-.62),(52.15,.02),(52.6,.72),(52.95,1.45),(53.25,2.35),(53.6,3.75),(54.2,6.0),(55,9.2),(55.8,12.9)]); y=gf(y,2,mode='nearest'); A=np.stack([.04*np.sin(t*1.3),y,.03*np.sin(t*1.7)],1); sg=sj+(y-3.6)*1.02; B=at(np.clip(sg,0,G[-1])); w=s01(2.0,3.9,y)[:,None]; C=A*(1-w)+B*w; C[:,1]=y; C=gf(C,2,axis=0,mode='nearest')
+LA=np.tile([0,1.,0],(N,1)); LB=nz(at(np.clip(sg+1.6,0,G[-1]))-C); k=s01(1.6,3.8,y)[:,None]; M=campath(cam,F,C,gf(LA*(1-k)+LB*k,4,axis=0,mode='nearest'),(.05,0,1.),.05,roll=.10*np.sin((t-50.5)*.9)); fc(cam.data,'lens',-1,F,cv(t,[(50.4,24),(51.6,22),(52.2,16),(55.8,15.5)])); cam.data.dof.use_dof=True; fc(cam.data,'dof.focus_distance',-1,F,cv(y,[(-7,7),(-3.6,3.6),(-1,1.0),(0,.9),(2,1.6),(4,2.4),(13,3.)])); fc(cam.data,'dof.aperture_fstop',-1,F,cv(y,[(-7,3),(-1,8),(0,14),(13,14)]))
+# ---------- cells ----------
+SP=.60; P_=np.array([(i*SP+(j%2)*SP/2,j*SP*.866) for i in range(-9,10) for j in range(-14,15)],float); P_+=rg.normal(0,.055,P_.shape)*(np.hypot(P_[:,0],P_[:,1])>.1)[:,None]; tr=cKDTree(P_); nb=tr.query(P_,9)[1][:,1:]; NV=40; th=np.arange(NV)*2*np.pi/NV; D_=np.stack([np.cos(th),np.sin(th)],1); RC=[]
+for i in range(len(P_)): q=P_[nb[i]]-P_[i]; d=np.linalg.norm(q,axis=1); a=D_@(q/d[:,None]).T; r=np.where(a>.05,(d/2)/np.maximum(a,.05),9); RC.append((r**-9.).sum(1)**(-1/9.)*.985)
+RC=np.array(RC); keep=(abs(P_[:,0])<4.8)&(abs(P_[:,1])<6.9); P_,RC=P_[keep],RC[keep]; nc=len(P_); hue=rg.random(nc); gob=(rg.random(nc)<.08)&(np.hypot(P_[:,0],P_[:,1])>1.1); bul=rg.uniform(.10,.17,nc)
+rows=[(r_,None) for r_ in np.linspace(.02,.86,9)]+[(.95,.05),(.99,.12),(1.,.25),(1.,.45),(.985,.7),(.97,.95),(.90,1.06),(.6,1.10),(.02,1.10)]; bend=lambda p:.055*(p[:,0]**2+.6*p[:,1]**2)*np.exp(-np.hypot(p[:,0],p[:,1])*.12)
+VC=[]; CC=[]
+for i in range(nc):
+    for r_,yy in rows: y_=(-bul[i]*(1-(r_/.95)**2)+.05*(r_/.95)**6) if yy is None else yy; VC.append(np.c_[P_[i,0]+D_[:,0]*RC[i]*r_,np.full(NV,y_),P_[i,1]+D_[:,1]*RC[i]*r_])
+    c=np.array([.86,.36,.29])*(.86+.28*hue[i]); c=np.array([.95,.70,.55]) if gob[i] else c; CC.append(np.tile(c,(NV*len(rows),1)))
+VC=np.concatenate(VC); lift=bend(VC[:,[0,2]]); VC[:,1]+=lift; n_=NV*len(rows); f1=grid(len(rows),NV); ce=many('Cells',np.zeros((n_,3)),f1,nc,None,np.array([c[0] for c in CC])); GR.setv(ce,VC)
+def jelly(name,al,fade,rough=.32,sss=.5,emit=0.,fg=(5.,14.)):
+    m=HK.NT(name); co=m.n('ShaderNodeTexCoord').outputs['Object']; nz1=m.n('ShaderNodeTexNoise',{'Vector':co,'Scale':22.,'Detail':3.}).outputs[0]; nz2=m.n('ShaderNodeTexNoise',{'Vector':co,'Scale':90.,'Detail':2.}).outputs[0]; at_=m.at('col').outputs[0]; c=m.n('ShaderNodeMix',{0:m.M('MULTIPLY',nz1,.55),6:at_,7:(.55,.12,.10,1)},data_type='RGBA').outputs[2]
+    p=m.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':rough,'Subsurface Weight':sss,'Subsurface Radius':(.25,.08,.05),'Subsurface Scale':1.,'Coat Weight':.7,'Coat Roughness':.10,'Emission Color':c,'Emission Strength':emit,'Normal':m.n('ShaderNodeBump',{'Height':m.M('ADD',nz1,m.M('MULTIPLY',nz2,.5)),'Strength':.35,'Distance':.02}).outputs[0]},subsurface_method='BURLEY').outputs[0]
+    fa=m.n('ShaderNodeLayerWeight',{'Blend':.5}).outputs['Facing']; sh=m.n('ShaderNodeMixShader',{0:m.M('MINIMUM',m.M('ADD',al,m.M('MULTIPLY',fa,1.-al*.6)),1.),1:m.n('ShaderNodeBsdfTransparent').outputs[0],2:p}).outputs[0]; m.out(near(m,fog(m,sh,*fg,FOG),*fade)); return m.m
+ce.data.materials.clear(); ce.data.materials.append(jelly('Cell',.70,(.16,.62)))
+# brush border
+hc=np.hypot(P_[:,0],P_[:,1]*.8); order=np.argsort(hc)[:120]; rp=[]; cl=[]
+for i in order:
+    k_=int(1500 if hc[i]<.1 else 900 if hc[i]<.8 else 420 if hc[i]<1.4 else 230); r=np.sqrt(rg.random(k_))*.93; a=rg.uniform(0,2*np.pi,k_); R_=np.interp(a,np.r_[th,2*np.pi],np.r_[RC[i],RC[i][0]]); yy=-bul[i]*(1-(r/.95)**2)+.05*(r/.95)**6; q=np.c_[P_[i,0]+np.cos(a)*R_*r,yy,P_[i,1]+np.sin(a)*R_*r]; q[:,1]+=bend(q[:,[0,2]]); rp.append(q); cl.append(np.tile(np.array([.95,.52,.42])*(.9+.2*hue[i]),(k_,1)))
+rp,cl=np.concatenate(rp),np.concatenate(cl); nr=len(rp); a5=np.arange(5)*2*np.pi/5; ln=rg.uniform(.055,.085,nr); rv=np.stack([np.r_[np.cos(a5),np.cos(a5)*.9,np.cos(a5)*.25],np.repeat([0,-.85,-1.],5),np.r_[np.sin(a5),np.sin(a5)*.9,np.sin(a5)*.25]],1); mv=many('Brush',rv,grid(3,5),nr,None,cl); rw_=np.where(np.hypot(rp[:,0],rp[:,2])<.75,.0060,.0085); lean=rg.normal(0,.012,(nr,2)); base=rp[:,None]+rv[None]*np.stack([rw_,ln,rw_],1)[:,None]; tipw=-rv[None,:,1:2]; mv.data.materials.clear(); mv.data.materials.append(jelly('BrushM',.92,(.10,.34),.45,.0)); print('cells',nc,'rods',nr)
+# inside the cells
+io=order[:70]; sv,sf=GR.ico(3); nu=many('Nuclei',sv,sf,len(io),jelly('Nucleus',.75,(.10,.30),.4,.3),np.tile([.34,.075,.22],(len(io),1))); np_=[]
+for q in io: o_=rg.normal(0,.03,2) if hc[q]>.1 else np.array([.115,-.10]); np_.append([P_[q,0]+o_[0],.70+rg.uniform(-.08,.08),P_[q,1]+o_[1]])
+np_=np.array(np_); np_[:,1]+=bend(np_[:,[0,2]]); nsz=np.where(hc[io]>.1,1.,.62)[:,None,None]; GR.setv(nu,(np_[:,None]+sv[None]*(1+.06*PL.n3(sv,2.,3))[:,None]*np.array([.135,.20,.135])*nsz).reshape(-1,3))
+mi=[]; md=[]
+for q in io[:40]:
+    k_=16; r=np.sqrt(rg.random(k_))*.78 if hc[q]>.1 else rg.uniform(.62,.86,k_); a=rg.uniform(0,2*np.pi,k_); R_=np.interp(a,np.r_[th,2*np.pi],np.r_[RC[q],RC[q][0]]); mi.append(np.c_[P_[q,0]+np.cos(a)*R_*r,rg.uniform(.1,.98,k_),P_[q,1]+np.sin(a)*R_*r]); md.append(nz(rg.normal(size=(k_,3))*[.35,1,.35]))
+mi,md=np.concatenate(mi),np.concatenate(md); mi[:,1]+=bend(mi[:,[0,2]]); s2,f2=GR.ico(2); Rm=rotm(np.cross([0,1.,0],md)+1e-6,np.arccos(np.clip(md[:,1],-1,1))); bean=s2*[.026,.062,.026]+np.c_[.25*(s2[:,1]*.062)**2/.062,0*s2[:,0],0*s2[:,0]]; mt=many('Mito',s2,f2,len(mi),jelly('MitoM',.85,(.05,.20),.35,.2),np.tile([.80,.26,.07],(len(mi),1))); mB=np.einsum('nij,kj->nki',Rm,bean)
+# ---------- vessel, strands ----------
+nu_,nt=900,96; s_=np.linspace(0,G[-1]-.1,nu_); c_=at(s_); tt=np.arange(nt)*2*np.pi/nt; e1,e2=at(s_,E1),at(s_,E2); rr=RAD(c_[:,1])[:,None]*(1+.045*np.sin(2*tt[None]+s_[:,None]*.9)); dirs=e1[:,None]*np.cos(tt)[None,:,None]+e2[:,None]*np.sin(tt)[None,:,None]; vv=(c_[:,None]+dirs*rr[...,None]).reshape(-1,3); vv-=dirs.reshape(-1,3)*(.030*PL.n3(vv,1.8,3)+.05*np.clip(PL.n3(np.c_[np.repeat(s_,nt)*.55,np.tile(np.cos(tt)*2,nu_),np.tile(np.sin(tt)*2,nu_)],1.7,8)-.45,0,1))[:,None]
+ves=HK.mk('Vessel',vv,grid(nu_,nt)); uv=np.c_[np.repeat(s_,nt)*.55,np.tile(np.cos(tt)*1.15,nu_),np.tile(np.sin(tt)*1.15,nu_)]; HK.vec(ves,'uvw',uv); VM=HK.NT('VesselM'); u_=VM.at('uvw').outputs['Vector']; cr=VM.n('ShaderNodeTexVoronoi',{'Vector':u_,'Scale':1.9},feature='DISTANCE_TO_EDGE').outputs['Distance']; ed=VM.ramp(cr,.0,.09); ns=VM.n('ShaderNodeTexNoise',{'Vector':u_,'Scale':7.,'Detail':4.}).outputs[0]
+bc=VM.n('ShaderNodeMix',{0:ns,6:(.46,.045,.035,1),7:(.80,.22,.15,1)},data_type='RGBA').outputs[2]; bc=VM.n('ShaderNodeMix',{0:VM.M('MULTIPLY',VM.M('SUBTRACT',1.,ed),.65),6:bc,7:(.92,.40,.28,1)},data_type='RGBA').outputs[2]; p=VM.n('ShaderNodeBsdfPrincipled',{'Base Color':bc,'Roughness':.30,'Subsurface Weight':.5,'Subsurface Radius':(.30,.06,.04),'Subsurface Scale':1.,'Coat Weight':.8,'Coat Roughness':.10,'Normal':VM.n('ShaderNodeBump',{'Height':VM.M('ADD',VM.M('MULTIPLY',ed,-.6),VM.M('MULTIPLY',ns,.8)),'Strength':.5,'Distance':.05}).outputs[0]},subsurface_method='BURLEY').outputs[0]
+sh=VM.n('ShaderNodeMixShader',{0:VM.M('ADD',.62,VM.M('MULTIPLY',VM.ramp(VM.n('ShaderNodeSeparateXYZ',{0:VM.n('ShaderNodeNewGeometry').outputs['Position']}).outputs[1],3.4,5.),.38)),1:VM.n('ShaderNodeBsdfTransparent').outputs[0],2:p}).outputs[0]; VM.out(near(VM,fog(VM,sh,5.5,13.,(.16,.018,.010)),.12,.55)); ves.data.materials.clear(); ves.data.materials.append(VM.m)
+st=[]; 
+for i in range(105):
+    a=np.array([rg.uniform(-4,4),rg.uniform(1.5,6.),rg.uniform(-4,4)]); d=nz(np.array([rg.normal(),rg.normal()*.25,rg.normal()])); u=np.linspace(-5,5,60)[:,None]; c=a+d*u+np.stack([.12*np.sin(u[:,0]*1.3+i),.10*np.sin(u[:,0]*1.7+2*i),.12*np.sin(u[:,0]*1.1+3*i)],1)
+    if np.linalg.norm(LN[None]-c[:,None],axis=2).min()<.72 or c[:,1].min()<1.30 or (np.hypot(c[:,0],c[:,2])[(c[:,1]<4)].min(initial=9)<.32): continue
+    T2=nz(np.gradient(c,axis=0)); X_=nz(np.cross(T2,[.3,.8,.5])); Y_=np.cross(T2,X_); r=rg.uniform(.012,.035); a6=np.arange(8)*2*np.pi/8; v=(c[:,None]+r*(X_[:,None]*np.cos(a6)[None,:,None]+Y_[:,None]*np.sin(a6)[None,:,None])).reshape(-1,3); o=HK.mk(f'Strand{i}',v,grid(60,8),np.tile([.86,.62,.50],(len(v),1))); o.data.materials.clear(); st.append(o)
+SM=jelly('StrandM',.95,(.08,.3),.4,.2,fg=(1.2,5.5),emit=.10); [o.data.materials.append(SM) for o in st]
+# ---------- blood ----------
+rv_,rf_=rbc(); nb_=430; s0=rg.uniform(-14,G[-1]+2,nb_); la=nz(rg.normal(size=(nb_,2)))*np.sqrt(rg.random(nb_))[:,None]; ax=nz(rg.normal(size=(nb_,3))); an=rg.uniform(0,6.28,nb_); wr=rg.uniform(-1.6,1.6,nb_); rs=rg.uniform(.155,.20,nb_); RM=HK.NT('RBC'); rp_=RM.n('ShaderNodeBsdfPrincipled',{'Base Color':(.50,.014,.010,1),'Roughness':.30,'Subsurface Weight':.4,'Subsurface Radius':(.12,.02,.01),'Subsurface Scale':1.,'Coat Weight':.8,'Coat Roughness':.1},subsurface_method='BURLEY').outputs[0]; RM.out(near(RM,fog(RM,rp_,5.5,13.,(.16,.018,.010)),.10,.30)); rb=many('RBC',rv_,rf_,nb_,RM.m); vb=2.7
+nm=1700; W0,Wf=GR.ico(2); mo=GR.cloudmesh(bpy,'Motes',W0,Wf,nm,MT.material(),np.ones((nm,3))); mo.visible_shadow=False; mx=nz(rg.normal(size=(nm,2)))*(rg.random(nm)**.85)[:,None]*[2.0,2.9]; my=rg.uniform(-11,9.5,nm); vm_=rg.uniform(1.15,1.5,nm); ml=nz(rg.normal(size=(nm,2)))*np.sqrt(rg.random(nm))[:,None]*.85; mr=rg.lognormal(-3.55,.3,nm).clip(.016,.055); ph=rg.uniform(0,6.28,(nm,3))
+Y2S=lambda q:np.interp(q,LN[:,1],G)
+def apart(p,r):
+    for _ in range(5):
+        pr=cKDTree(p).query_pairs(.40,output_type='ndarray')
+        if not len(pr): break
+        a,b=pr.T; v=p[a]-p[b]; l=np.maximum(np.linalg.norm(v,axis=1),1e-4); k=np.maximum((r[a]+r[b])*.92-l,0)*.45*((r[a]>0)&(r[b]>0)); u=v/l[:,None]*k[:,None]; np.add.at(p,a,u); np.add.at(p,b,-u)
+    return p
+def cb(f):
+    x=t[f-F0]; c0=C[f-F0]
+    if c0[1]<2: GR.setv(mv,(base+tipw*np.stack([lean[:,0]+.012*np.sin(x*3+rp[:,0]*3),0*ln,lean[:,1]+.012*np.sin(x*2.6+rp[:,2]*3)],1)[:,None]).reshape(-1,3)); GR.setv(mt,(mi[:,None]+mB+np.stack([.010*np.sin(x*2+mi[:,0]*40),.02*np.sin(x*1.4+mi[:,2]*30),.010*np.sin(x*2.2+mi[:,1]*20)],1)[:,None]).reshape(-1,3))
+    q=s0+vb*(x-50.5); g=(q>.2)&(q<G[-1]-.3); q=np.clip(q,.1,G[-1]-.2); c=at(q); R0=RAD(c[:,1]); lim=np.maximum(R0-rs*1.05,.05)[:,None]; p=c+(at(q,E1)*la[:,:1]+at(q,E2)*la[:,1:])*lim; p=apart(p,rs*g);  d=p-c0; l=np.linalg.norm(d,axis=1); p=p+nz(d)*np.maximum(.42-l,0)[:,None]; Rm_=rotm(ax,an+wr*x); GR.setv(rb,(p[:,None]+np.einsum('nij,kj->nki',Rm_,rv_)*(rs*g)[:,None,None]).reshape(-1,3))
+    yy=my+vm_*2.0*(x-50.5); a=np.c_[mx[:,0],yy,mx[:,1]]; pull=s01(-.4,2.9,yy)[:,None]; a[:,[0,2]]*=1-.55*pull; sq=Y2S(np.clip(yy,2.0,21)); c=at(sq); b=c+(at(sq,E1)*ml[:,:1]+at(sq,E2)*ml[:,1:])*(RAD(c[:,1])*.9)[:,None]; p=a*(1-pull)+b*pull+.03*np.sin(ph+x*2); d=p-c0; l=np.linalg.norm(d,axis=1); p=p+nz(d)*np.maximum(.24-l,0)[:,None]; sz=mr*np.clip(.35+l*.45,.4,1)*(yy<21); GR.setv(mo,(p[:,None]+W0[None]*sz[:,None,None]).reshape(-1,3))
+# ---------- light ----------
+Rr,Uu,Bb=M[:,:,0],M[:,:,1],M[:,:,2]; far=np.clip(-y,.25,7); k1=light(s,'Key','AREA',1.,(1,.90,.82),1.,F=F); aim(k1,F,C+(Rr*.6+Uu*.65)*np.maximum(far,.0)[:,None]*(y<0)[:,None]+(Rr*.10+Uu*.12)*(y>=0)[:,None],C-Bb*np.maximum(far,1.2)[:,None]); fc(k1.data,'energy',-1,F,np.where(y<-.2,far**1.8*24,0)+cv(y,[(-.25,0),(-.19,1.9),(.1,1.0),(.8,1.0),(1.2,4.5),(2.4,4.),(3.4,2.6),(6,5),(13,8)])); fc(k1.data,'size',-1,F,np.where(y<0,np.clip(far*.7,.25,3),.25))
+be_=light(s,'Behind','AREA',1.,(1,.34,.20),5.,(0,4.6,1.5)); be_.rotation_quaternion=Vector((0,1,.2)).to_track_quat('Z','Y'); fc(be_.data,'energy',-1,F,cv(y,[(-1.5,150),(0,45),(1.1,45),(2.5,80),(5,60)])); g1=light(s,'Glow','POINT',1.,(.25,.72,1.),.2,np.stack([C[:,0]*0+.1,np.minimum(y+1.6,30),C[:,2]*0+.15],1)*[1,1,1]*(1-w)+at(np.clip(sg+2.2,0,G[-1]))*w,F); fc(g1.data,'energy',-1,F,cv(y,[(-7,30),(-2,16),(0,7),(2,12),(5,12),(13,12)]))
+light(s,'EndGlow','POINT',420.,(1,.28,.12),1.,(.2,19.5,0))
+for i_,(a_,b_) in enumerate(((.060,.085),(.010,.015),(.008,.012))): fc(s.world.node_tree,'nodes["Background"].inputs[0].default_value',i_,F,cv(y,[(.6,a_),(1.4,b_),(3.2,b_),(5,a_)]))
+if __name__=='__main__': a=sys.argv[1:]; render(s,a[0],a[1],a[2],frames(a[3:]),cb)
