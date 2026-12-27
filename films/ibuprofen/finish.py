@@ -18,7 +18,7 @@ def grade(im,n):
         yy,xx=np.mgrid[0:H,0:W].astype('f4'); a=26*np.exp(-max(u,0)*3.2); r=np.hypot(xx-W/2,yy-H/2); dx=a*np.sin(yy/75+u*17)+.7*a*np.sin(r/60-u*26)*(xx-W/2)/600; dy=a*np.cos(xx/90+u*14)+.7*a*np.sin(r/60-u*26)*(yy-H/2)/900
         im=np.stack([map_coordinates(im[...,c],[yy+dy*(1+.08*c),xx+dx*(1+.08*c)],order=1,mode='reflect') for c in range(3)],-1); s=5*np.exp(-max(u,0)*7)
         if s>.4: im=gaussian_filter(im,(s,s,0))
-    im=np.clip(im,0,255); g=cv(t,(0,1.04),(6.6,1.04),(8,1.12),(16,1.16),(21,1.16),(27,1.12),(31,1.05),(45,1.05),(55,1.04),(65,1.08),(72,1.08),(74,1.0)); im=255*(im/255)**(1/g)
+    im=np.clip(im,0,255); g=cv(t,(0,1.06),(4.6,1.06),(6.0,1.26),(8.5,1.22),(16,1.16),(21,1.16),(27,1.12),(31,1.05),(45,1.05),(55,1.04),(65,1.08),(72,1.08),(74,1.0)); im=255*(im/255)**(1/g)
     b=cv(t,(0,.22),(6,.22),(8,.15),(45,.15),(47,.40),(56,.40),(66,.2),(71,.2),(73.2,.8),(74.2,.7),(76,.22),(82,.30),(97,.30),(99,.40),(103,.25)); q=np.maximum(im[::4,::4]-168,0); q=up(gaussian_filter(q,(5,5,0))*.9+gaussian_filter(q,(22,22,0))*1.1); im=255-(255-im)*(1-np.clip(b*q/255,0,1))
     yy,xx=np.mgrid[0:H:8,0:W:8].astype('f4'); v=np.asarray(Image.fromarray(1-.20*np.clip((np.hypot((xx-W/2)/W*1.15,(yy-H/2)/H*1.05)-.38)/.42,0,1)**1.6).resize((W,H),Image.BICUBIC))[...,None]; im=im*(1+(v-1)*cv(t,(73,1),(73.4,0),(74.6,0),(75.4,1)))
     im=np.clip((im-118)*1.07+118-2,0,255); l=im@np.array([.2126,.7152,.0722],'f4'); im=l[...,None]+(im-l[...,None])*.97
