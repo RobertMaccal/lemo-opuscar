@@ -136,5 +136,8 @@ e=np.sqrt(smooth((m1**2).mean(1),1.4)+1e-9); tgt=10**(np.interp(t,[0,5,7,9,16,20
 v,sr=sf.read('work/voice.wav'); v=resample_poly(v,SR,sr) if sr!=SR else v; v=np.pad(v,(0,max(0,N-len(v))))[:N]; a=np.abs(v)>.02; v*=10**(-15.5/20)/np.sqrt((v[maximum_filter1d(a.astype(float),int(.12*SR))>0]**2).mean())
 env=smooth(maximum_filter1d((np.abs(v)>.012).astype(float),int(.30*SR)),.075); duck=10**(-np.clip(env,0,1)*6.5/20)
 mid=np.stack([bp(m1[:,i],900,4200) for i in(0,1)],1); m1=(m1-mid*(.45*np.clip(env,0,1))[:,None])*duck[:,None]; f_=.62*fol*np.interp(t,[0,104.6,106],[1,1,0])[:,None]; f_*=(1-.38*np.clip(env,0,1))[:,None]
-room=v+.05*np.asarray(fftconvolve(v,ir[:int(.5*SR),0])[:N]); mix=m1+.55*f_+room[:,None]; mix=np.tanh(mix*1.05); sf.write('work/mix_full.wav',mix/np.abs(mix).max()*.95,SR); sf.write('work/bed.wav',m1+.55*f_,SR)
+# the voice only ever gets a volume; every peak is made to fit by turning the bed down under it, never the voice
+from scipy.ndimage import minimum_filter1d,uniform_filter1d
+bed0=m1+.55*f_; G=min(1.,.86/np.abs(v).max()); v=v*G; bed0=np.tanh(1.12*bed0*G*1.05)/1.05; C=.89; need=np.min(np.clip((C-np.abs(v))[:,None],.02,None)/np.maximum(np.abs(bed0),1e-6),1); g=uniform_filter1d(minimum_filter1d(np.minimum(1,need),int(.03*SR)),int(.03*SR)); bed0=bed0*g[:,None]
+mix=bed0+v[:,None]; print('voice gain %.2f dB, peak %.2f, mix peak %.2f, bed turned down most %.1f dB'%(20*np.log10(G),np.abs(v).max(),np.abs(mix).max(),20*np.log10(g.min()))); m1=bed0; f_=0*f_; sf.write('work/mix_full.wav',mix,SR,subtype='PCM_24'); sf.write('work/bed.wav',bed0,SR)
 vv=maximum_filter1d((np.abs(v)>.02).astype(float),int(.2*SR))>0; bed=(m1+.55*f_).mean(1); dbf=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9); print('voice',round(dbf(v[vv]),1),'bed under voice',round(dbf(bed[vv]),1),'bed alone',round(dbf(bed[~vv]),1)); b=[(round(dbf(v[int(s*SR):int((s+1)*SR)]) -dbf(bed[int(s*SR):int((s+1)*SR)]),0)) for s in range(0,106)]; print('voice minus bed per s',b)
